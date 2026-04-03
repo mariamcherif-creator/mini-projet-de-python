@@ -1,0 +1,60 @@
+{% extends 'Home/base.html' %}
+{% load static %}
+{% block title %}Add Result{% endblock %}
+{% block exam_active %}active{% endblock %}
+{% block body %}
+<div class="page-wrapper">
+    <div class="content container-fluid">
+        <div class="page-header">
+            <div class="row align-items-center">
+                <div class="col">
+                    <h3 class="page-title">Add Result for {{ exam.name }}</h3>
+                    <ul class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="{% url 'dashboard' %}">Dashboard</a></li>
+                        <li class="breadcrumb-item"><a href="{% url 'exam_list' %}">Exams</a></li>
+                        <li class="breadcrumb-item"><a href="{% url 'exam_results' exam.id %}">Results</a></li>
+                        <li class="breadcrumb-item active">Add Result</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-8">
+                <div class="card">
+                    <div class="card-header">
+                        <h4 class="card-title">New Result</h4>
+                    </div>
+                    <div class="card-body">
+                        <form method="post" novalidate>
+                            {% csrf_token %}
+                            <div class="form-group">
+                                <label for="student">Student</label>
+                                <select name="student" id="student" class="form-control" required>
+                                    <option value="">-- Choose Student --</option>
+                                    {% for student in students %}
+                                        <option value="{{ student.id }}">{{ student.first_name }} {{ student.last_name }} ({{ student.student_class }})</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="marks_obtained">Marks Obtained</label>
+                                <input type="number" name="marks_obtained" id="marks_obtained" class="form-control" min="0" max="{{ exam.total_marks }}" required>
+                                <small class="form-text text-muted">Max marks for this exam: {{ exam.total_marks }}</small>
+                            </div>
+                            <div class="form-group">
+                                <label for="remarks">Remarks</label>
+                                <input type="text" name="remarks" id="remarks" class="form-control" placeholder="Excellent, Good, etc.">
+                            </div>
+                            <div class="d-flex justify-content-between">
+                                <a href="{% url 'exam_results' exam.id %}" class="btn btn-secondary">Back</a>
+                                <button type="submit" class="btn btn-primary">Save Result</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

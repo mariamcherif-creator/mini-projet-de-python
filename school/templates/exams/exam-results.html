@@ -1,0 +1,121 @@
+{% extends 'Home/base.html' %}
+{% load static %}
+{% block title %}Exam Results{% endblock %}
+{% block exam_active %}active{% endblock %}
+{% block body %}
+<div class="page-wrapper">
+    <div class="content container-fluid">
+        <div class="page-header">
+            <div class="row align-items-center">
+                <div class="col">
+                    <h3 class="page-title">Exam Results</h3>
+                    <ul class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="{% url 'dashboard' %}">Dashboard</a></li>
+                        <li class="breadcrumb-item"><a href="{% url 'exam_list' %}">Exams</a></li>
+                        <li class="breadcrumb-item active">Results for {{ exam.name }}</li>
+                    </ul>
+                </div>
+                {% if user.is_superuser or user.is_admin or user.is_teacher %}
+                <div class="col-auto text-right float-right ml-auto">
+                    <a href="#" class="btn btn-outline-primary mr-2"><i class="fas fa-download"></i> Download</a>
+                    <a href="{% url 'add_result' exam.id %}" class="btn btn-primary"><i class="fas fa-plus"></i> Add Result</a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <div class="row">
+            <div class="col-md-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">Results: {{ exam.name }} ({{ exam.class_name }})</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-hover table-center mb-0 datatable">
+                                <thead>
+                                    <tr>
+                                        <th>Student</th>
+                                        <th>Marks Obtained</th>
+                                        <th>Out of</th>
+                                        <th>Percentage</th>
+                                        <th>Grade</th>
+                                        <th>Remarks</th>
+                                        {% if user.is_superuser or user.is_admin or user.is_teacher %}
+                                        <th class="text-right">Action</th>
+                                        {% endif %}
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for result in results %}
+                                    <tr>
+                                        <td class="text-left">
+                                            <h2 class="table-avatar">
+                                                <a href="{% url 'view_student' result.student.student_id %}">{{ result.student.first_name }} {{ result.student.last_name }}</a>
+                                            </h2>
+                                        </td>
+                                        <td class="text-center">{{ result.marks_obtained }}</td>
+                                        <td class="text-center">{{ exam.total_marks }}</td>
+                                        <td class="text-center">{% widthratio result.marks_obtained exam.total_marks 100 %}%</td>
+                                        <td class="text-center">
+                                            {% if result.grade == "A+" %}
+                                                <span class="badge badge-primary">A+</span>
+                                            {% elif result.grade == "A" %}
+                                                <span class="badge badge-success">A</span>
+                                            {% elif result.grade == "B+" %}
+                                                <span class="badge badge-success">B+</span>
+                                            {% elif result.grade == "B" %}
+                                                <span class="badge badge-info">B</span>
+                                            {% elif result.grade == "C+" %}
+                                                <span class="badge badge-info">C+</span>
+                                            {% elif result.grade == "C" %}
+                                                <span class="badge badge-secondary">C</span>
+                                            {% elif result.grade == "D" %}
+                                                <span class="badge badge-warning">D</span>
+                                            {% else %}
+                                                <span class="badge badge-danger">F</span>
+                                            {% endif %}
+                                        </td>
+                                        <td class="text-center">
+                                            {% if result.remarks == "Excellent" or result.remarks == "Very Good" or result.remarks == "Good" or result.remarks == "Above Average" or result.remarks == "Average" or result.remarks == "Pass" %}
+                                                <span class="badge badge-success">{{ result.remarks }}</span>
+                                            {% elif result.remarks == "Poor" %}
+                                                <span class="badge badge-warning">{{ result.remarks }}</span>
+                                            {% else %}
+                                                <span class="badge badge-danger">{{ result.remarks }}</span>
+                                            {% endif %}
+                                        </td>
+                                        {% if user.is_superuser or user.is_admin or user.is_teacher %}
+                                        <td class="text-right">
+                                            <div class="actions">
+                                                <a href="{% url 'edit_result' result.id %}" class="btn btn-sm bg-success-light mr-2">
+                                                    <i class="fas fa-pen"></i>
+                                                </a>
+                                                <form action="{% url 'delete_result' result.id %}" method="POST" style="display:inline;">
+                                                    {% csrf_token %}
+                                                    <button type="submit" class="btn btn-sm bg-danger-light" onclick="return confirm('Delete this result?');">
+                                                        <i class="fas fa-trash"></i>
+                                                    </button>
+                                                </form>
+                                            </div>
+                                        </td>
+                                        {% endif %}
+                                    </tr>
+                                    {% empty %}
+                                    <tr>
+                                        <td colspan="6" class="text-center">No results found for this exam.</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="mt-4">
+                            <a href="{% url 'exam_list' %}" class="btn btn-secondary">Back to Exams</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,312 @@
+{% extends 'Home/base.html' %}
+{% load static %}
+{% block title %}Teacher Dashboard{% endblock %}
+{% block dash_active %}active{% endblock %}
+{% block body %}
+<div class="page-wrapper">
+    <div class="content container-fluid">
+        <div class="page-header">
+            <div class="row">
+                <div class="col-sm-12">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h3 class="page-title">Welcome {{ user.first_name }} {{ user.last_name }}!</h3>
+                            <p class="text-muted">{% if teacher %}{{ teacher.first_name }} {{ teacher.last_name }}{% else %}Sélectionnez un enseignant{% endif %}</p>
+                        </div>
+                        {% if all_teachers and all_teachers|length > 1 %}
+                        <div>
+                            <select id="teacher-filter" class="form-control form-control-sm" style="min-width:220px" onchange="onChangeTeacher()">
+                                {% for t in all_teachers %}
+                                    <option value="{{ t.id }}" {% if t.id == selected_teacher_id %}selected{% endif %}>{{ t.first_name }} {{ t.last_name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        {% endif %}
+                    </div>
+                    <ul class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="{% url 'dashboard' %}">Home</a></li>
+                        <li class="breadcrumb-item active">Teacher Dashboard</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        
+        <div class="row">
+            <div class="col-xl-3 col-sm-6 col-12 d-flex">
+                <a href="{% url 'teacher_results' %}" class="w-100 text-decoration-none" style="cursor:pointer;">
+                    <div class="card bg-primary text-white">
+                        <div class="card-body">
+                            <div class="db-widgets d-flex justify-content-between align-items-center">
+                                <div class="db-icon">
+                                    <i class="fas fa-chart-line"></i>
+                                </div>
+                                <div class="db-info">
+                                    <h3>{{ teacher_avg_score }}%</h3>
+                                    <h6>Avg Score</h6>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            <div class="col-xl-3 col-sm-6 col-12 d-flex">
+                <a href="{% url 'teacher_results' %}" class="w-100 text-decoration-none" style="cursor:pointer;">
+                    <div class="card bg-success text-white">
+                        <div class="card-body">
+                            <div class="db-widgets d-flex justify-content-between align-items-center">
+                                <div class="db-icon">
+                                    <i class="fas fa-check-circle"></i>
+                                </div>
+                                <div class="db-info">
+                                    <h3>{{ teacher_pass_rate }}%</h3>
+                                    <h6>Pass Rate</h6>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            <div class="col-xl-3 col-sm-6 col-12 d-flex">
+                <a href="{% url 'teacher_results' %}" class="w-100 text-decoration-none" style="cursor:pointer;">
+                    <div class="card bg-warning text-white">
+                        <div class="card-body">
+                            <div class="db-widgets d-flex justify-content-between align-items-center">
+                                <div class="db-icon">
+                                    <i class="fas fa-clipboard-list"></i>
+                                </div>
+                                <div class="db-info">
+                                    <h3>{{ teacher_exam_count }}</h3>
+                                    <h6>Total Results</h6>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            <div class="col-xl-3 col-sm-6 col-12 d-flex">
+                <a href="{% url 'student_list' %}" class="w-100 text-decoration-none" style="cursor:pointer;">
+                    <div class="card bg-info text-white">
+                        <div class="card-body">
+                            <div class="db-widgets d-flex justify-content-between align-items-center">
+                                <div class="db-icon">
+                                    <i class="fas fa-users"></i>
+                                </div>
+                                <div class="db-info">
+                                    <h3>{{ total_students }}</h3>
+                                    <h6>My Students</h6>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+            </div>
+        </div>
+
+        <!-- Charts and Recent Results Section -->
+        <div class="row mt-4">
+            <div class="col-md-6 d-flex">
+                <div class="card card-table flex-fill">
+                    <div class="card-header">
+                        <h4 class="card-title">Grade Distribution</h4>
+                    </div>
+                    <div class="card-body">
+                        <div id="teacher-donut-chart"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6 d-flex">
+                <div class="card card-table flex-fill">
+                    <div class="card-header">
+                        <h4 class="card-title">Recent Exam Results</h4>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-hover table-center mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Student</th>
+                                        <th>Subject</th>
+                                        <th>Score</th>
+                                        <th>Grade</th>
+                                        <th>Date</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for result in recent_results %}
+                                    <tr>
+                                        <td>{{ result.student.first_name }} {{ result.student.last_name }}</td>
+                                        <td>{{ result.exam.subject.name }}</td>
+                                        <td>{{ result.score }}%</td>
+                                        <td>
+                                            {% if result.score >= 90 %}
+                                                <span class="badge badge-success">A</span>
+                                            {% elif result.score >= 80 %}
+                                                <span class="badge badge-info">B</span>
+                                            {% elif result.score >= 70 %}
+                                                <span class="badge badge-warning">C</span>
+                                            {% elif result.score >= 60 %}
+                                                <span class="badge badge-secondary">D</span>
+                                            {% else %}
+                                                <span class="badge badge-danger">F</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>{{ result.exam.exam_date|date:"M d, Y" }}</td>
+                                    </tr>
+                                    {% empty %}
+                                    <tr>
+                                        <td colspan="5" class="text-center">No recent results</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Upcoming Exams Section -->
+        {% if upcoming_exams %}
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h4 class="card-title">Upcoming Exams</h4>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-striped">
+                                <thead>
+                                    <tr>
+                                        <th>Subject</th>
+                                        <th>Class</th>
+                                        <th>Date</th>
+                                        <th>Time</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for exam in upcoming_exams %}
+                                    <tr>
+                                        <td>{{ exam.subject.name }}</td>
+                                        <td>{{ exam.class_name }}</td>
+                                        <td>{{ exam.exam_date|date:"M d, Y" }}</td>
+                                        <td>{{ exam.start_time }} - {{ exam.end_time }}</td>
+                                        <td>
+                                            <a href="{% url 'exam_results' exam.id %}" class="btn btn-sm btn-primary">
+                                                <i class="fas fa-eye"></i> View Results
+                                            </a>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Quick Actions Section -->
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h4 class="card-title">Quick Actions</h4>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-3 col-sm-6">
+                                <a href="{% url 'add_exam' %}" class="btn btn-success btn-block mb-2">
+                                    <i class="fas fa-plus"></i> Add Exam
+                                </a>
+                            </div>
+                            <div class="col-md-3 col-sm-6">
+                                <a href="{% url 'add_timetable' %}" class="btn btn-info btn-block mb-2">
+                                    <i class="fas fa-calendar-plus"></i> Add Timetable
+                                </a>
+                            </div>
+                            <div class="col-md-3 col-sm-6">
+                                <a href="{% url 'department_list' %}" class="btn btn-warning btn-block mb-2">
+                                    <i class="fas fa-building"></i> Departments
+                                </a>
+                            </div>
+                            <div class="col-md-3 col-sm-6">
+                                <a href="{% url 'teacher_list' %}" class="btn btn-secondary btn-block mb-2">
+                                    <i class="fas fa-users"></i> All Teachers
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Yearly Stats Charts for Teacher -->
+        <div class="row mt-4">
+            <div class="col-md-12 col-lg-6">
+                <div class="card card-chart">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="card-title">Exams vs Students ({% if chart_year %}{{ chart_year }}{% endif %})</h5>
+                        <select id="year-filter-teacher" class="form-control form-control-sm" onchange="onChangeTeacher()">
+                            {% for y in years %}
+                            <option value="{{ y }}" {% if y == chart_year %}selected{% endif %}>{{ y }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="card-body">
+                        <div id="apexcharts-area"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-12 col-lg-6">
+                <div class="card card-chart">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="card-title">Gender Distribution</h5>
+                        <span class="font-weight-bold">Year: {{ chart_year }}</span>
+                    </div>
+                    <div class="card-body">
+                        <div id="bar"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <script>
+            function onChangeTeacher() {
+                var teacherId = document.getElementById('teacher-filter').value;
+                var params = new URLSearchParams(window.location.search);
+                params.set('teacher_id', teacherId);
+                params.set('year', document.getElementById('year-filter-teacher').value);
+                window.location.search = params.toString();
+            }
+
+            window.dashboardChartData = {
+                area: {
+                    categories: [{% for m in chart_months %}'{{ m }}'{% if not forloop.last %}, {% endif %}{% endfor %}],
+                    teachers: [{% for v in chart_teachers_by_month %}{{ v }}{% if not forloop.last %}, {% endif %}{% endfor %}],
+                    students: [{% for v in chart_students_by_month %}{{ v }}{% if not forloop.last %}, {% endif %}{% endfor %}],
+                    exams: [{% for v in chart_exams_by_month %}{{ v }}{% if not forloop.last %}, {% endif %}{% endfor %}],
+                },
+                bar: {
+                    labels: ['Boys', 'Girls'],
+                    boys: {{ chart_boys }},
+                    girls: {{ chart_girls }},
+                },
+                teacherDonut: {
+                    labels: [{% for label in teacher_donut_data.labels %}'{{ label }}'{% if not forloop.last %}, {% endif %}{% endfor %}],
+                    series: [{% for count in teacher_donut_data.series %}{{ count }}{% if not forloop.last %}, {% endif %}{% endfor %}],
+                }
+            };
+        </script>
+
+    </div>
+</div>
+
+{% block extra_js %}
+<script src="{% static 'assets/plugins/apexchart/apexcharts.min.js' %}"></script>
+<script src="{% static 'assets/plugins/apexchart/chart-data.js' %}"></script>
+{% endblock %}
+
+{% endblock %}
